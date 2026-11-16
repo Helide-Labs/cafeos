@@ -1716,6 +1716,103 @@
 
 .staff-accounts .table-head,
 .staff-accounts .table-row {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  grid-template-columns: minmax(140px, 1.2fr) minmax(120px, 1fr) minmax(110px, 0.9fr) minmax(88px, auto);
+  min-width: 560px;
+  align-items: center;
+}
+
+.staff-accounts .table-row > span,
+.staff-accounts .table-head > span {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.modal-body {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 20px;
+}
+
+.modal-body > .btn,
+.modal-body > .btn-full,
+.modal-body > .product-image-actions {
+  margin-top: 4px;
+}
+
+.modal-body .form-grid {
+  gap: 14px;
+}
+
+.checkbox-field .check-row {
+  align-items: center;
+  padding: 12px 14px;
+}
+
+.checkbox-field .check-row input {
+  margin-top: 0;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.stacked-form {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 20px;
+}
+
+.stacked-form > .btn {
+  justify-self: start;
+  margin-top: 2px;
+}
+
+.categories-field {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.categories-field label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.categories-field textarea {
+  width: 100%;
+  min-height: 112px;
+  border: 1px solid #dfe2dc;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #fff;
+  font: inherit;
+  resize: vertical;
+}
+
+.categories-field textarea:focus {
+  outline: 2px solid rgba(53, 104, 89, 0.25);
+  border-color: #356859;
+}
+
+.categories-field .btn {
+  justify-self: start;
+}
+
+.recipe-empty-hint {
+  margin: 8px 20px 16px;
+  padding: 0;
+  color: #737c77;
+  line-height: 1.5;
+}
+
+.profit-card {
+  gap: 14px !important;
+  padding: 16px !important;
+}
+
+.profit-card .profit-media,
+.profit-card .product-emoji.profit-media {
+  width: 48px;
+  height: 48px;
 }

@@ -145,7 +145,22 @@ function largestRemainder(counts: number[]) {
 }
 
 function exportOrdersCsv(orders: Order[], timeZone: string) {
-  const header = ["Number", "Customer", "Type", "Status", "Items", "Subtotal", "Tax", "Total", "Payment", "Placed"];
+  const header = [
+    "Number",
+    "Customer",
+    "Type",
+    "Status",
+    "Items",
+    "Item names",
+    "Subtotal",
+    "Tax",
+    "Service",
+    "Discount",
+    "Tip",
+    "Total",
+    "Payment",
+    "Placed",
+  ];
   const rows = [...orders]
     .sort((a, b) => orderSequence(a) - orderSequence(b))
     .map((order) => [
@@ -154,8 +169,12 @@ function exportOrdersCsv(orders: Order[], timeZone: string) {
     order.type,
     order.status,
     String(order.items),
+    order.lines.map((line) => `${line.quantity}x ${line.name}`).join("; "),
     String(order.subtotal),
     String(order.tax),
+    String(order.serviceCharge ?? 0),
+    String(order.discount ?? 0),
+    String(order.tip ?? 0),
     String(order.total),
     order.paymentMethod,
     formatPlacedTime(order.placedAtIso, timeZone),
@@ -265,6 +284,7 @@ export function CustomersModule({ toast }: { toast: ToastFn }) {
     }
     try {
       await updateCustomer(loyaltyCustomer.id, { points: Math.max(0, loyaltyCustomer.points + delta) });
+      setPointsDelta("");
       toast(`Points updated for ${loyaltyCustomer.name}`);
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not adjust points");
@@ -391,7 +411,7 @@ export function CustomersModule({ toast }: { toast: ToastFn }) {
               <small>Use positive values to award points and negative values to redeem.</small>
             </div>
           </article>
-          <article className="panel settings-panel bounded-form">
+          <article className="panel settings-panel bounded-form stacked-form">
             <div className="form-grid">
               <label>
                 Customer
@@ -408,7 +428,7 @@ export function CustomersModule({ toast }: { toast: ToastFn }) {
 
       {tab === "Campaigns" && (
         <>
-          <article className="panel settings-panel bounded-form">
+          <article className="panel settings-panel bounded-form stacked-form">
             <div className="settings-title"><h2>New campaign</h2><p>Create an offer and activate when ready.</p></div>
             <div className="form-grid">
               <label className="span-2">Title<input value={campaignForm.title} onChange={(e) => setCampaignForm({ ...campaignForm, title: e.target.value })} placeholder="Weekend coffee boost" /></label>
@@ -443,7 +463,7 @@ export function CustomersModule({ toast }: { toast: ToastFn }) {
 
       {tab === "Feedback" && (
         <>
-          <article className="panel settings-panel bounded-form">
+          <article className="panel settings-panel bounded-form stacked-form">
             <div className="settings-title"><h2>Submit feedback</h2><p>Log guest ratings from the counter or follow-up calls.</p></div>
             <div className="form-grid">
               <label>Guest name<input value={feedbackForm.customerName} onChange={(e) => setFeedbackForm({ ...feedbackForm, customerName: e.target.value })} /></label>
@@ -489,14 +509,16 @@ export function CustomersModule({ toast }: { toast: ToastFn }) {
       </Modal>
 
       <Modal open={!!customerModal} onClose={() => !saving && setCustomerModal(null)} title={customerModal === "add" ? "Add customer" : "Edit customer"}>
-        <div className="form-grid">
-          <label className="span-2">Name<input value={customerForm.name} onChange={(e) => setCustomerForm({ ...customerForm, name: e.target.value })} autoFocus /></label>
-          <label>Email<input value={customerForm.email} onChange={(e) => setCustomerForm({ ...customerForm, email: e.target.value })} /></label>
-          <label>Phone<input value={customerForm.phone} onChange={(e) => setCustomerForm({ ...customerForm, phone: e.target.value })} /></label>
-          <label>Favourite order<input value={customerForm.favorite} onChange={(e) => setCustomerForm({ ...customerForm, favorite: e.target.value })} /></label>
-          <label>Segment<select value={customerForm.segment} onChange={(e) => setCustomerForm({ ...customerForm, segment: e.target.value as Customer["segment"] })}>{(["VIP", "Regular", "New", "At risk"] as const).map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+        <div className="modal-body">
+          <div className="form-grid">
+            <label className="span-2">Name<input value={customerForm.name} onChange={(e) => setCustomerForm({ ...customerForm, name: e.target.value })} autoFocus /></label>
+            <label>Email<input value={customerForm.email} onChange={(e) => setCustomerForm({ ...customerForm, email: e.target.value })} /></label>
+            <label>Phone<input value={customerForm.phone} onChange={(e) => setCustomerForm({ ...customerForm, phone: e.target.value })} /></label>
+            <label>Favourite order<input value={customerForm.favorite} onChange={(e) => setCustomerForm({ ...customerForm, favorite: e.target.value })} /></label>
+            <label>Segment<select value={customerForm.segment} onChange={(e) => setCustomerForm({ ...customerForm, segment: e.target.value as Customer["segment"] })}>{(["VIP", "Regular", "New", "At risk"] as const).map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+          </div>
+          <button className="btn btn-primary btn-full" disabled={saving} onClick={() => void saveCustomer()}>{saving ? "Saving…" : "Save customer"}</button>
         </div>
-        <button className="btn btn-primary btn-full" disabled={saving} onClick={() => void saveCustomer()}>{saving ? "Saving…" : "Save customer"}</button>
       </Modal>
     </div>
   );
@@ -652,19 +674,21 @@ export function TeamModule({ toast }: { toast: ToastFn }) {
       )}
 
       <Modal open={!!employeeModal} onClose={() => !saving && setEmployeeModal(null)} title={employeeModal === "add" ? "Add team member" : "Edit team member"}>
-        <div className="form-grid">
-          <label className="span-2">Name<input value={employeeForm.name} onChange={(e) => setEmployeeForm({ ...employeeForm, name: e.target.value })} /></label>
-          <label>Role<select value={employeeForm.role} onChange={(e) => setEmployeeForm({ ...employeeForm, role: e.target.value })}>{TEAM_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}</select></label>
-          <label>Status<select value={employeeForm.status} onChange={(e) => setEmployeeForm({ ...employeeForm, status: e.target.value as Employee["status"] })}>{(["Working", "Scheduled", "Late", "Off"] as const).map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
-          <label className="span-2">Shift<input value={employeeForm.shift} onChange={(e) => setEmployeeForm({ ...employeeForm, shift: e.target.value })} placeholder="09:00 – 17:00" /></label>
-          <label>Hours this week<input type="number" min={0} value={employeeForm.hours} onChange={(e) => setEmployeeForm({ ...employeeForm, hours: e.target.value })} /></label>
-          <label>Hourly rate<input type="number" min={0} value={employeeForm.hourlyRate} onChange={(e) => setEmployeeForm({ ...employeeForm, hourlyRate: e.target.value })} /></label>
-        </div>
-        <div className="product-image-actions">
-          <button className="btn btn-primary" disabled={saving} onClick={() => void saveEmployee()}>{saving ? "Saving…" : "Save"}</button>
-          {employeeModal && employeeModal !== "add" && (
-            <button className="btn btn-secondary" onClick={() => void deleteEmployee(employeeModal)}><Trash2 size={15} />Remove</button>
-          )}
+        <div className="modal-body">
+          <div className="form-grid">
+            <label className="span-2">Name<input value={employeeForm.name} onChange={(e) => setEmployeeForm({ ...employeeForm, name: e.target.value })} /></label>
+            <label>Role<select value={employeeForm.role} onChange={(e) => setEmployeeForm({ ...employeeForm, role: e.target.value })}>{TEAM_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}</select></label>
+            <label>Status<select value={employeeForm.status} onChange={(e) => setEmployeeForm({ ...employeeForm, status: e.target.value as Employee["status"] })}>{(["Working", "Scheduled", "Late", "Off"] as const).map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+            <label className="span-2">Shift<input value={employeeForm.shift} onChange={(e) => setEmployeeForm({ ...employeeForm, shift: e.target.value })} placeholder="09:00 – 17:00" /></label>
+            <label>Hours this week<input type="number" min={0} value={employeeForm.hours} onChange={(e) => setEmployeeForm({ ...employeeForm, hours: e.target.value })} /></label>
+            <label>Hourly rate<input type="number" min={0} value={employeeForm.hourlyRate} onChange={(e) => setEmployeeForm({ ...employeeForm, hourlyRate: e.target.value })} /></label>
+          </div>
+          <div className="product-image-actions">
+            <button className="btn btn-primary" disabled={saving} onClick={() => void saveEmployee()}>{saving ? "Saving…" : "Save"}</button>
+            {employeeModal && employeeModal !== "add" && (
+              <button className="btn btn-secondary" onClick={() => void deleteEmployee(employeeModal)}><Trash2 size={15} />Remove</button>
+            )}
+          </div>
         </div>
       </Modal>
     </div>
@@ -817,13 +841,13 @@ function StaffLogins({ toast }: { toast: ToastFn }) {
         <div className="span-2"><button className="btn btn-primary" type="submit" disabled={saving}>{saving ? "Creating…" : "Create login"}</button></div>
       </form>
       <div className="data-table staff-accounts" style={{ marginTop: 18 }}>
-        <div className="table-head"><span>Name</span><span>Username</span><span>Role</span><span /></div>
+        <div className="table-head"><span>Name</span><span>Username</span><span>Role</span><span>Actions</span></div>
         {accounts.map((account) => (
           <div className="table-row" key={account.id}>
-            <strong>{account.name}</strong>
+            <span><strong>{account.name}</strong></span>
             <span>{account.username}</span>
             <span>{account.role === "Owner" ? "Main account" : account.role}</span>
-            <span>{account.role === "Owner" ? null : <button type="button" onClick={() => void removeAccount(account)}>Remove</button>}</span>
+            <span>{account.role === "Owner" ? "—" : <button type="button" onClick={() => void removeAccount(account)}>Remove</button>}</span>
           </div>
         ))}
       </div>
@@ -973,8 +997,12 @@ export function SettingsModule({ toast }: { toast: ToastFn }) {
                 <label>Service charge (%)<input type="number" min={0} step={0.1} value={serviceChargePercent} onChange={(e) => setServiceChargePercent(e.target.value)} /></label>
                 <label>Currency<select value={currency} onChange={(e) => setCurrency(e.target.value)}><option>LKR</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
               </div>
-              <label className="span-2">Menu categories (comma-separated)<textarea rows={4} value={categoriesText} onChange={(e) => setCategoriesText(e.target.value)} /></label>
-              <div className="span-2"><button type="button" className="btn btn-secondary" onClick={() => void saveCategories()}>Update categories only</button></div>
+              <div className="categories-field">
+                <label>Menu categories (comma-separated)
+                  <textarea rows={4} value={categoriesText} onChange={(e) => setCategoriesText(e.target.value)} />
+                </label>
+                <button type="button" className="btn btn-secondary" onClick={() => void saveCategories()}>Update categories only</button>
+              </div>
             </>
           )}
           {tab === "Integrations" && (

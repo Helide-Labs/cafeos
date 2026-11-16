@@ -201,24 +201,34 @@ export async function ensureTenantBranch(input?: {
   const { tenantId, branchId } = scope();
   const stamp = nowIso();
 
-  await tenantRef(tenantId).set(
-    {
+  const [tenantSnap, branchSnap] = await Promise.all([
+    tenantRef(tenantId).get(),
+    branchRef(tenantId, branchId).get(),
+  ]);
+
+  if (!tenantSnap.exists) {
+    await tenantRef(tenantId).set({
       name: input?.tenantName ?? "My Café",
       createdAt: stamp,
       updatedAt: stamp,
-    } satisfies TenantDoc,
-    { merge: true },
-  );
+    } satisfies TenantDoc);
+  } else if (input?.tenantName) {
+    await tenantRef(tenantId).set({ name: input.tenantName.trim(), updatedAt: stamp }, { merge: true });
+  }
 
-  await branchRef(tenantId, branchId).set(
-    {
+  if (!branchSnap.exists) {
+    await branchRef(tenantId, branchId).set({
       name: input?.branchName ?? "Main branch",
       location: input?.location ?? "Add your location",
       createdAt: stamp,
       updatedAt: stamp,
-    } satisfies BranchDoc,
-    { merge: true },
-  );
+    } satisfies BranchDoc);
+  } else if (input?.branchName || input?.location) {
+    const branchPatch: Partial<BranchDoc> = { updatedAt: stamp };
+    if (input.branchName) branchPatch.name = input.branchName.trim();
+    if (input.location) branchPatch.location = input.location.trim();
+    await branchRef(tenantId, branchId).set(branchPatch, { merge: true });
+  }
 
   const counters = await countersRef(tenantId, branchId).get();
   if (!counters.exists) {

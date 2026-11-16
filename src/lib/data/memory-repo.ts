@@ -151,30 +151,38 @@ export async function ensureTenantBranch(input?: {
 }) {
   const { tenantId, branchId } = scope();
   const stamp = nowIso();
-  const tenant: TenantDoc = {
-    name: input?.tenantName ?? "My Café",
-    createdAt: stamp,
-    updatedAt: stamp,
-  };
-  const branch: BranchDoc = {
-    name: input?.branchName ?? "Main branch",
-    location: input?.location ?? "Add your location",
-    createdAt: stamp,
-    updatedAt: stamp,
-  };
 
   withMemoryDb((db) => {
     const existingTenant = db.tenants[tenantId];
     const existingBranch = db.branches[tenantId]?.[branchId]?.branch;
-    ensureBranchSlot(
-      db,
-      tenantId,
-      branchId,
-      existingTenant ? { ...existingTenant, name: tenant.name, updatedAt: stamp } : tenant,
-      existingBranch
-        ? { ...existingBranch, name: branch.name, location: branch.location, updatedAt: stamp }
-        : branch,
-    );
+
+    const tenant: TenantDoc = existingTenant
+      ? {
+          ...existingTenant,
+          name: input?.tenantName?.trim() || existingTenant.name,
+          updatedAt: input?.tenantName ? stamp : existingTenant.updatedAt,
+        }
+      : {
+          name: input?.tenantName ?? "My Café",
+          createdAt: stamp,
+          updatedAt: stamp,
+        };
+
+    const branch: BranchDoc = existingBranch
+      ? {
+          ...existingBranch,
+          name: input?.branchName?.trim() || existingBranch.name,
+          location: input?.location?.trim() || existingBranch.location,
+          updatedAt: input?.branchName || input?.location ? stamp : existingBranch.updatedAt,
+        }
+      : {
+          name: input?.branchName ?? "Main branch",
+          location: input?.location ?? "Add your location",
+          createdAt: stamp,
+          updatedAt: stamp,
+        };
+
+    ensureBranchSlot(db, tenantId, branchId, tenant, branch);
     const data = getBranchData(db, tenantId, branchId)!;
     if (!data.settings) {
       data.settings = { ...DEFAULT_SETTINGS, categories: [...DEFAULT_SETTINGS.categories], updatedAt: stamp };

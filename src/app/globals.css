@@ -915,24 +915,57 @@ a {
 }
 
 @media print {
+  @page {
+    margin: 10mm;
+    size: auto;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
   body * {
-    visibility: hidden;
+    visibility: hidden !important;
   }
 
   .receipt-print,
   .receipt-print * {
-    visibility: visible;
+    visibility: visible !important;
+  }
+
+  .modal-backdrop,
+  .modal-panel {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .modal-head,
+  .no-print,
+  .receipt-print .no-print {
+    display: none !important;
+    visibility: hidden !important;
   }
 
   .receipt-print {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 80mm;
-    padding: 8mm;
-  }
-
-  .no-print {
-    display: none !important;
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
   }
 }

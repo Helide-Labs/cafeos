@@ -752,7 +752,7 @@ export function MenuModule({ toast }: { toast: ToastFn }) {
           </div>
           <article className="panel recipe-detail">
             <div className="panel-head"><div><p>Recipe</p><h2>{selectedRecipeProduct?.name}</h2></div><button className="btn btn-secondary" onClick={addRecipeLine}><Plus size={15} />Add line</button></div>
-            {stock.length === 0 ? <p>Add stock in Inventory to build recipe lines.</p> : (
+            {stock.length === 0 ? <p className="recipe-empty-hint">Add stock in Inventory to build recipe lines.</p> : (
               <div className="data-table recipe-editor-table">
                 <div className="table-head"><span>Ingredient</span><span>Quantity</span><span /></div>
                 {recipeLines.map((line, index) => (
@@ -781,13 +781,20 @@ export function MenuModule({ toast }: { toast: ToastFn }) {
     {tab === "Profitability" && (products.length ? <Profitability products={products} currency={currency} /> : <div className="placeholder-panel panel"><h2>No profitability data</h2><p>Add products with price and cost to see margins.</p></div>)}
 
     <Modal open={!!modifierModal} onClose={() => setModifierModal(null)} title={modifierModal === "add" ? "Add modifier group" : "Edit modifier group"} wide>
-      <div className="form-grid">
-        <label className="span-2">Name<input value={modifierForm.name} onChange={(e) => setModifierForm({ ...modifierForm, name: e.target.value })} /></label>
-        <label><span className="check-row"><input type="checkbox" checked={modifierForm.single} onChange={(e) => setModifierForm({ ...modifierForm, single: e.target.checked })} />Single choice</span></label>
-        <label className="span-2">Options (one per line: Name|price)<textarea rows={4} value={modifierForm.optionsText} onChange={(e) => setModifierForm({ ...modifierForm, optionsText: e.target.value })} /></label>
-        <label className="span-2">Applies to (product ids or categories, comma-separated)<input value={modifierForm.appliesTo} onChange={(e) => setModifierForm({ ...modifierForm, appliesTo: e.target.value })} /></label>
+      <div className="modal-body">
+        <div className="form-grid">
+          <label className="span-2">Name<input value={modifierForm.name} onChange={(e) => setModifierForm({ ...modifierForm, name: e.target.value })} /></label>
+          <label className="span-2 checkbox-field">
+            <span className="check-row">
+              <input type="checkbox" checked={modifierForm.single} onChange={(e) => setModifierForm({ ...modifierForm, single: e.target.checked })} />
+              <span>Single choice</span>
+            </span>
+          </label>
+          <label className="span-2">Options (one per line: Name|price)<textarea rows={4} value={modifierForm.optionsText} onChange={(e) => setModifierForm({ ...modifierForm, optionsText: e.target.value })} /></label>
+          <label className="span-2">Applies to (product ids or categories, comma-separated)<input value={modifierForm.appliesTo} onChange={(e) => setModifierForm({ ...modifierForm, appliesTo: e.target.value })} /></label>
+        </div>
+        <button className="btn btn-primary btn-full" onClick={() => void saveModifierGroup()}>Save modifier group</button>
       </div>
-      <button className="btn btn-primary btn-full" onClick={() => void saveModifierGroup()}>Save modifier group</button>
     </Modal>
 
     <Modal open={!!productModal} onClose={closeProductModal} title={productModal === "add" ? "Add product" : "Edit product"} wide>
